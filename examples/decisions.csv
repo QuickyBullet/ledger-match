@@ -1,0 +1,10 @@
+payment_id,currency,amount,reference,status,reason,candidate_invoices
+PAY-01,EUR,1240.00,INV-101,Matched,Exact reference,INV-101
+PAY-02,EUR,86.50,,Review,Ambiguous amount,INV-102 | INV-103
+PAY-03,EUR,525.00,INV-104,Review,Amount conflict,INV-104
+PAY-04,EUR,140.00,INV-105,Matched,Exact reference,INV-105
+PAY-05,EUR,320.00,INV-106,Review,Competing payments,INV-106
+PAY-06,EUR,320.00,INV-106,Review,Competing payments,INV-106
+PAY-07,EUR,29.00,INV-999,Unmatched,Unknown reference,
+PAY-08,EUR,199.99,INV-107,Matched,Exact reference,INV-107
+PAY-09,EUR,405.00,,Review,Missing reference,INV-108
