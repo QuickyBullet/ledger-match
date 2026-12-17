@@ -55,4 +55,4 @@ The [test suite](test_ledger.py) tries all 24 orderings of a four-payment confli
 
 Designed for small, one-to-one export reviews that fit in memory. Candidate lists can grow quickly when many invoices share an amount. Split payments, refunds, exchange rates and bank fees need separate rules. The program produces review files only. It never posts ledger entries, sends messages or edits accounting records.
 
-Independent portfolio demonstration developed with AI assistance. All examples are synthetic.
+This independent demo uses fictional data.
