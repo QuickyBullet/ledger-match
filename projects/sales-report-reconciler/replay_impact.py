@@ -32,7 +32,7 @@ def generate(files, out):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('files', type=Path, nargs=2)
+    parser.add_argument('files', type=Path, nargs='+')
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
     try:

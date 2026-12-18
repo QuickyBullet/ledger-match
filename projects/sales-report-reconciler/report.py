@@ -27,17 +27,40 @@ def to_cents(value):
     return result
 
 
+MAX_ROWS = 50_000
+MAX_FILES = 5
+MAX_BYTES = 25_000_000
+MAX_COLUMNS = 30
+
+
 def read_exports(paths):
+    paths = list(map(Path, paths))
+    if not 1 <= len(paths) <= MAX_FILES:
+        raise ValueError("Choose 1 to 5 exports")
+    if sum(p.stat().st_size for p in paths) > MAX_BYTES:
+        raise ValueError("Exports exceed 25 MB combined")
     rows = []
+    layout = None
     for source, path in enumerate(paths, 1):
-        with Path(path).open(encoding="utf-8-sig", newline="") as f:
+        with path.open(encoding="utf-8-sig", newline="") as f:
             reader = csv.reader(f, strict=True)
-            if tuple(next(reader, ())) != FIELDS:
-                raise ValueError(f"Export {source}: incorrect column names")
+            names = tuple(next(reader, ()))
+            if (len(names) > MAX_COLUMNS or not set(FIELDS).issubset(names)
+                    or len(set(names)) != len(names) or any(not n.strip() for n in names)):
+                raise ValueError(f"Export {source}: check required fields and unique headers (30 columns max)")
+            if layout is not None and names != layout:
+                raise ValueError(f"Export {source}: use the same headers in the same order")
+            layout = names
+            indices = [names.index(k) for k in FIELDS]
+            extra = [i for i, name in enumerate(names) if name not in FIELDS]
             for row in reader:
-                if len(row) != len(FIELDS):
+                if len(rows) >= MAX_ROWS:
+                    raise ValueError("Exports exceed 50,000 total data rows")
+                if len(row) != len(names):
                     raise ValueError(f"Export {source}, line {reader.line_num}: wrong column count")
-                rows.append({"source": source, "line": reader.line_num, **dict(zip(FIELDS, row))})
+                rows.append({"source": source, "line": reader.line_num,
+                             "_extra": tuple(row[i] for i in extra),
+                             **{k: row[i] for k, i in zip(FIELDS, indices)}})
     return rows
 
 
@@ -71,7 +94,7 @@ def reconcile(rows):
     audit = []
     for tid, group in sorted(groups.items()):
         group = sorted(group, key=lambda r: (r["source"], r["line"]))
-        signatures = {tuple(r[k] for k in FIELDS) for r in group}
+        signatures = {(tuple(r[k] for k in FIELDS), r.get("_extra", ())) for r in group}
         if len(signatures) > 1:
             for r in group:
                 audit.append({**r, "status": "review", "reason": "ID_CONFLICT"})
@@ -130,6 +153,16 @@ def render(report, audit):
 <footer><p>Amounts reflect accepted input transactions only. Reconcile the held rows and compare with your authoritative records before financial use.</p></footer></main></html>"""
 
 
+def monthly(report):
+    buckets = defaultdict(lambda: [0, 0, 0, 0, 0])
+    for r in report:
+        bucket = buckets[r["date"][:7], r["currency"]]
+        for i, key in enumerate(("gross", "refunds", "net", "sale_count", "refund_count")):
+            bucket[i] += r[key]
+    for (month, currency), (gross, refunds, net, sales, returns) in sorted(buckets.items()):
+        yield month, currency, money(gross), money(refunds), money(net), sales, returns
+
+
 def write(out, report, audit):
     out.mkdir(parents=True)
     cols = ("date", "location", "currency", "gross", "refunds", "net", "sale_count", "refund_count")
@@ -138,6 +171,10 @@ def write(out, report, audit):
         w.writerow(cols)
         for r in report:
             w.writerow([money(r[k]) if k in ("gross", "refunds", "net") else fmt(r[k]) for k in cols])
+    with (out / "monthly.csv").open("x", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(("month", "currency", "gross", "refunds", "net", "sale_count", "refund_count"))
+        w.writerows(monthly(report))
     cols = ("source", "line", *FIELDS, "status", "reason")
     with (out / "audit.csv").open("w", encoding="utf-8", newline="") as f:
         w = csv.writer(f)

@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Sales check • Two exports</title>
+<title>Sales check • Up to 50,000 rows</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f6f1;color:#153739;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
 main{max-width:1080px;margin:auto;padding:32px 22px}header,.tools,.row,.kpis,.filters{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
@@ -18,37 +18,60 @@ summary{font-weight:650}details p{margin:10px 0;overflow-wrap:anywhere}.filters{
 @media print{body{background:white}main{padding:0}.tools,details,button,.audit{display:none}.plot{max-height:none}section,.kpis{break-inside:avoid}.lead{color:black!important}.lead small{color:#333}*{print-color-adjust:exact}}
 </style></head>
 <body><main>
-<header><div><div class="mark" id="mode">FICTIONAL SAMPLE &nbsp; / &nbsp; OFFLINE</div><h1>What did we sell?</h1></div><div class="tools"><button id="reset">Restore sample</button><button id="print" class="primary">Print summary</button></div></header>
-<details id="upload"><summary>Check two CSV exports on this device</summary>
-<p>Select two UTF-8 files together, up to 500 data rows each. Files stay in this browser tab. Use these six headers in order.</p>
+<header><div><div class="mark" id="mode">FICTIONAL SAMPLE &nbsp; / &nbsp; OFFLINE</div><h1>What did we sell?</h1></div><div class="tools"><button id="stress">Try 50,000 rows</button><button id="reset">Restore sample</button><button id="print" class="primary">Print summary</button></div></header>
+<details id="upload"><summary>Check 1–5 CSV exports on this device</summary>
+<p>Choose matching UTF-8 files together. Up to 50,000 data rows and 25 MB combined. Files stay on this device. Include these six headers in any order. Use the same header order in each file, up to 30 unique columns. Changes in extra columns also trigger review.</p>
 <p><code>transaction_id,date,location,currency,kind,amount</code></p>
 <p>Use a unique ID for each sale or refund, YYYY-MM-DD, a location, USD / EUR / GBP / BRL, sale or refund, and a positive amount such as 25.50. A repeated ID must describe exactly the same event. Line items sharing an order ID need their own IDs.</p>
-<input id="files" aria-label="Two CSV exports" type="file" accept=".csv,text/csv" multiple></details>
+<input id="files" aria-label="CSV exports" type="file" accept=".csv,text/csv" multiple></details>
 <p role="alert" id="err"></p><noscript>Enable JavaScript to calculate this offline report.</noscript>
-<div id="view">
+<div id="view"><p id="sources"></p>
 <div class="filters"><label>Currency<select id="currency"></select></label><label>Location<select id="loc"></select></label><label>From<input type="date" id="start"></label><label>Through<input type="date" id="end"></label><button id="all">Clear filters</button></div>
 <div id="summary" aria-live="polite">
 <div class="kpis"><div class="lead"><small>Net sales</small><b id="net"></b></div><div><small>Gross sales</small><b id="gross"></b></div><div><small>Refunds</small><b id="refund"></b></div><div><small>Sales counted</small><b id="count"></b></div><div><small>Average sale</small><b id="avg"></b></div></div>
 <section class="callout"><strong id="compare"></strong><p id="explain"></p></section></div>
-<div class="grid"><section><h2>Net by day</h2><div id="days" class="plot"></div></section><section><h2>Net by location</h2><div id="stores" class="plot"></div></section></div>
-<section class="audit"><div class="row"><h2>Trace the difference</h2><button id="toggle">Show all rows</button></div><p id="trail"></p><div class="scroll"><table><thead><tr><th>File / line</th><th>ID</th><th>Date</th><th>Location</th><th>Currency</th><th>Type</th><th>Amount</th><th>Decision</th></tr></thead><tbody id="rows"></tbody></table></div></section>
-<footer>Net = accepted sales less refunds. Average sale = gross sales divided by accepted sale transactions. Review rows are excluded from both comparison totals. The source log covers both files across all filters so a conflict cannot disappear. No currency conversion.</footer></div>
+<div class="tools" style="margin-top:12px"><button id="monthly">Download monthly CSV · all data</button><button id="log">Download audit CSV · all data</button></div><div class="grid"><section><h2>Net by day</h2><div id="days" class="plot"></div></section><section><h2>Net by location</h2><div id="stores" class="plot"></div></section></div>
+<section class="audit"><div class="row"><h2>Trace the difference</h2><button id="toggle">Show all rows</button></div><div class="tools"><input aria-label="Find a transaction ID" type="search" id="lookup" placeholder="Find a transaction ID" style="max-width:260px"><button id="prev">Previous</button><button id="next">Next</button></div><p id="trail"></p><div class="scroll"><table><thead><tr><th>File / line</th><th>ID</th><th>Date</th><th>Location</th><th>Currency</th><th>Type</th><th>Amount</th><th>Decision</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<footer>Net = accepted sales less refunds. Average sale = gross sales divided by accepted sale transactions. Review rows are excluded from both comparison totals. The source log covers all files across all filters so a conflict cannot disappear. No currency conversion.</footer></div>
 </main><script>
 'use strict';
 const headers='transaction_id,date,location,currency,kind,amount'.split(',');
 const sample=["transaction_id,date,location,currency,kind,amount\nT-101,2026-12-01,North,USD,sale,100.00\nT-102,2026-12-01,North,USD,sale,25.50\nT-103,2026-12-01,South,USD,sale,80.00\nT-104,2026-12-01,North,USD,refund,10.00\nT-105,2026-12-02,Central,EUR,sale,50.00\nT-106,2026-12-02,South,USD,sale,19.99\n","transaction_id,date,location,currency,kind,amount\nT-102,2026-12-01,North,USD,sale,25.50\nT-106,2026-12-02,South,USD,sale,29.99\nT-107,2026-12-02,North,USD,sale,35.00\nT-108,2026-12-02,Central,EUR,refund,5.00\nT-109,2026-12-02,South,USD,sale,12.999\n"];
-function parse(text,source){
-  const lines=[];let cells=[],cell='',quoted=false,closed=false,line=1;
-  function finish(){cells.push(cell);cell='';closed=false}
+function capacityDemo(){
+  const head=headers.concat(Array.from({length:24},(_,i)=>'field_'+i)).join(',');
+  return Array.from({length:5},(_,i)=>{
+    const out=[head];
+    for(let j=0;j<10000;j++){
+      const n=(i*10000+j)%49000;
+      out.push('TX-'+n+',2026-'+(n%2?'02':'01')+'-01,'+(n%3?'North':'South')+',USD,sale,10.00'+',x'.repeat(24));
+    }
+    return out.join('\n');
+  });
+}
+function parse(text,source,batch={left:50000}){
+  let names,indices;const lines=[];let cells=[],cell='',quoted=false,closed=false,line=1;
+  function finish(){if(cells.length>=30||cell.length>131072)throw Error('Too many columns or field too long.');cells.push(cell);cell='';closed=false}
   function record(){
     finish();
-    if(cells.length!==6 || (!lines.length && cells.some((v,i)=>v!==headers[i])))
-      throw Error('File '+source+', line '+line+' — check the six columns and header order.');
-    lines.push({source,line,...Object.fromEntries(headers.map((k,i)=>[k,cells[i]]))});cells=[];
-    if(lines.length>501)throw Error('File '+source+' exceeds 500 data rows.');
+    if(!names){
+      if(cells.length>30 || new Set(cells).size!==cells.length || cells.some(v=>!v.trim()) || !headers.every(k=>cells.includes(k)))
+        throw Error('File '+source+' — check required fields and unique headers (30 columns max).');
+      names=cells;
+      const layout=JSON.stringify(names);
+      if(batch.layout && batch.layout!==layout)throw Error('File '+source+' — use the same headers in the same order.');
+      batch.layout=layout; indices=headers.map(k=>names.indexOf(k));
+    }else{
+      if(cells.length!==names.length)throw Error('File '+source+', line '+line+' — wrong column count.');
+      if(--batch.left<0)throw Error('Exports exceed 50,000 total data rows.');
+      const row={source,line,signature:JSON.stringify(cells)};
+      headers.forEach((k,i)=>row[k]=cells[indices[i]]);
+      lines.push(row);
+    }
+    cells=[];
   }
   text=text.replace(/^\uFEFF/,'');
   for(let i=0;i<text.length;i++){
+    if(cell.length>131072)throw Error('Field too long.');
     const c=text[i];
     if(quoted){
       if(c==='"'){if(text[i+1]==='"'){cell+='"';i++}else{quoted=false;closed=true}}
@@ -61,8 +84,8 @@ function parse(text,source){
   }
   if(quoted)throw Error('File '+source+' has an unclosed quote.');
   if(cells.length||cell||closed)record();
-  if(!lines.length)throw Error('File '+source+' needs a header.');
-  return lines.slice(1);
+  if(!names)throw Error('File '+source+' needs a header.');
+  return lines;
 }
 function invalid(r){
   if(!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(r.transaction_id))return 'Invalid ID';
@@ -74,9 +97,11 @@ function invalid(r){
   if(!/^(0|[1-9]\d{0,9})\.\d{2}$/.test(r.amount)||r.amount==='0.00')return 'Invalid amount';
 }
 function check(files){
-  const rows=files.flatMap((s,i)=>parse(s,i+1)), groups=new Map();
+  if(files.length<1||files.length>5)throw Error('Choose 1 to 5 CSVs.');
+  const batch={left:50000};
+  const rows=files.flatMap((s,i)=>parse(s,i+1,batch)), groups=new Map();
   for(const r of rows){
-    const id=r.transaction_id,key=JSON.stringify(headers.map(k=>r[k]));
+    const id=r.transaction_id,key=r.signature;
     if(!groups.has(id))groups.set(id,{key,first:r});
     if(groups.get(id).key!==key)groups.get(id).conflict=true;
   }
@@ -84,32 +109,60 @@ function check(files){
     const g=groups.get(r.transaction_id),why=g.conflict?'ID conflict':invalid(r);
     r.status=why?'review':g.first===r?'accepted':'duplicate';
     r.decision=why?'Review · '+why:r.status==='accepted'?'Counted':'Repeat of '+g.first.source+' / '+g.first.line;
-    if(!why)r.cents=Number(r.amount.replace('.',''))*(r.kind==='refund'?-1:1);
+    delete r.signature;
+    if(!why)r.cents=BigInt(r.amount.replace('.',''))*(r.kind==='refund'?-1n:1n);
   }
   return rows;
 }
 function totals(rows,currency,location,from,through){
-  let gross=0,refund=0,count=0,delta=0,repeats=0;
+  let gross=0n,refund=0n,count=0,delta=0n,repeats=0;
   const day=new Map(),store=new Map();
   for(const r of rows){
     if(r.status==='review'||r.currency!==currency||(location&&location!==r.location)||(from&&r.date<from)||(through&&r.date>through))continue;
     if(r.status==='duplicate'){delta+=r.cents;repeats++;continue}
     if(r.kind==='sale'){gross+=r.cents;count++}else refund-=r.cents;
-    day.set(r.date,(day.get(r.date)||0)+r.cents);
-    store.set(r.location,(store.get(r.location)||0)+r.cents);
+    day.set(r.date,(day.get(r.date)||0n)+r.cents);
+    store.set(r.location,(store.get(r.location)||0n)+r.cents);
   }
   return {gross,refund,count,net:gross-refund,delta,repeats,day,store};
 }
+const abs=n=>n<0n?-n:n;
+function monthlyRows(rows){
+  const groups=new Map();
+  for(const r of rows){
+    if(r.status!=='accepted')continue;
+    const month=r.date.slice(0,7),key=month+' '+r.currency;
+    if(!groups.has(key))groups.set(key,[month,r.currency,0n,0n,0n,0,0]);
+    const group=groups.get(key);
+    if(r.kind==='sale'){group[2]+=r.cents;group[5]++}else{group[3]-=r.cents;group[6]++}
+    group[4]+=r.cents;
+  }
+  return [['month','currency','gross','refunds','net','sale_count','refund_count'],
+    ...Array.from(groups.keys()).sort().map(k=>groups.get(k).map(x=>typeof x==='bigint'?decimal(x):x))];
+}
+function decimal(n){return (n<0n?'-':'')+String(abs(n)/100n)+'.'+String(abs(n)%100n).padStart(2,'0')}
+function csvCell(value,numeric=false){
+  let text=String(value);
+  if(!numeric&&typeof value==='string'&&/^\s*[=+@-]/.test(text))text="'"+text;
+  return '"'+text.replaceAll('"','""')+'"';
+}
+function download(name,rows){
+  const csv=rows.map((r,i)=>r.map((v,j)=>csvCell(v,name==='monthly.csv' && i>0 && j>=2)).join(',')).join('\r\n');
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+}
 const el=id=>document.getElementById(id),set=(id,v)=>el(id).textContent=v;
-const fmt=n=>(n/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmt=n=>(n<0n?'-':'')+(abs(n)/100n).toLocaleString('en-US')+'.'+String(abs(n)%100n).padStart(2,'0');
 let data=[],expanded=false;
 function bars(id,items){
   const target=el(id);target.replaceChildren();
   if(!items.length){target.textContent='No counted rows for these filters.';return}
-  const max=Math.max(1,...items.map(i=>Math.abs(i[1])));
-  for(const [key,n] of items){
+  const max=items.reduce((v,i)=>Math.max(v,Math.abs(Number(i[1]))),1);
+  if(items.length>100)target.textContent='Showing first 100 of '+items.length+'. Narrow the filters for detail.';
+  for(const [key,n] of items.slice(0,100)){
     const row=document.createElement('div'),track=document.createElement('div'),bar=document.createElement('span'),amount=document.createElement('b');
-    row.className='bar';row.textContent=key;track.className='rail';bar.style.width=Math.abs(n)/max*100+'%';if(n<0)bar.className='neg';
+    row.className='bar';row.textContent=key;track.className='rail';bar.style.width=Math.abs(Number(n))/max*100+'%';if(n<0)bar.className='neg';
     amount.textContent=fmt(n);track.append(bar);row.append(track,amount);target.append(row);
   }
 }
@@ -120,46 +173,62 @@ function update(){
   set('err',bad?'Choose a start date on or before the end date.':'');
   const {gross,refund,net,count,delta,repeats,day,store}=totals(data,currency,el('loc').value,from,through);
   const money=n=>day.size?fmt(n):'—';
-  set('net',money(net));set('gross',money(gross));set('refund',money(refund));set('count',count);set('avg',count?fmt(Math.round(gross/count)):'—');
+  set('net',money(net));set('gross',money(gross));set('refund',money(refund));set('count',count);set('avg',count?fmt((gross+BigInt(Math.floor(count/2)))/BigInt(count)):'—');
   set('compare',!day.size?'No accepted transactions in view':repeats?'Counting repeats would give '+currency+' '+fmt(net+delta)+' instead of '+fmt(net)+'.':'No repeated transactions in view.');
   const held=data.filter(r=>r.status==='review').length;
-  set('explain',repeats+' repeats excluded in view. Net change from counting each transaction once is '+(delta>0?'−':delta<0?'+':'')+fmt(Math.abs(delta))+'. Across both files, '+held+' rows need review.');
-  bars('days',[...day].sort(([a],[b])=>a.localeCompare(b)));bars('stores',[...store].sort((a,b)=>b[1]-a[1]));
+  set('explain',repeats+' repeats excluded in view. Net change from counting each transaction once is '+(delta>0?'−':delta<0?'+':'')+fmt(abs(delta))+'. Across all files, '+held+' rows need review.');
+  bars('days',[...day].sort(([a],[b])=>a.localeCompare(b)));bars('stores',[...store].sort((a,b)=>Number(b[1]-a[1])));
 }
+let page=0;
 function audit(){
   const target=el('rows');target.replaceChildren();
   const flags=new Set(data.filter(r=>r.status!=='accepted').map(r=>r.transaction_id));
-  const visible=data.filter(r=>expanded||flags.has(r.transaction_id));
+  const query=el('lookup').value.toLowerCase();
+  const visible=data.filter(r=>(expanded||flags.has(r.transaction_id))&&r.transaction_id.toLowerCase().includes(query));
+  const start=page*100;
+  el('prev').disabled=page===0;el('next').disabled=start+100>=visible.length;
   set('toggle',expanded?'Show flagged IDs':'Show all rows');
-  set('trail',visible.length+' of '+data.length+' source rows · all currencies, locations and dates. '+(expanded?'':'Flagged IDs include the original sale or refund for comparison.'));
-  for(const r of visible){
+  set('trail',(visible.length?(start+1)+'–'+Math.min(start+100,visible.length):'0')+' of '+visible.length+' shown by current search · '+data.length+' source rows · all currencies, locations and dates. '+(expanded?'':'Flagged IDs include the original sale or refund for comparison.'));
+  for(const r of visible.slice(start,start+100)){
     const row=target.insertRow();row.className=r.status;
     for(const value of [r.source+' / '+r.line,...headers.map(k=>r[k]),r.decision])row.insertCell().textContent=value;
   }
 }
 function resetFilters(){
-  el('currency').selectedIndex=el('loc').selectedIndex=0;el('start').value=el('end').value='';update();
+  el('currency').selectedIndex=0;el('loc').value='';el('start').value=el('end').value='';update();
 }
-function load(files,demo){
-  data=check(files);expanded=false;
+function load(files,demo,names=[]){
+  data=check(files);expanded=false;page=0;el('lookup').value='';
+  set('sources',data.length.toLocaleString('en-US')+' input rows · '+files.length+' CSVs · '+(names.length?names.map((n,i)=>(i+1)+' = '+n).join(' / '):'Fictional data'));
   const unique=k=>[...new Set(data.filter(r=>r.status==='accepted').map(r=>r[k]))];
   el('currency').replaceChildren(...unique('currency').map(c=>new Option(c,c)));
-  el('loc').replaceChildren(new Option('All locations',''),...unique('location').sort().map(c=>new Option(c,c)));
-  set('mode',demo?'FICTIONAL SAMPLE  /  OFFLINE':'YOUR TWO EXPORTS  /  OFFLINE');
+  const locations=unique('location').sort();
+  const old=el('loc'), control=document.createElement(locations.length>200?'input':'select');
+  control.id='loc';control.onchange=update;
+  if(locations.length>200){control.placeholder='Exact location or blank';control.type='search'}
+  else control.replaceChildren(new Option('All locations',''),...locations.map(c=>new Option(c,c)));
+  old.replaceWith(control);
+  set('mode',demo?'FICTIONAL SAMPLE  /  OFFLINE':'YOUR EXPORTS  /  OFFLINE');
   el('view').hidden=false;el('upload').open=false;el('print').disabled=false;resetFilters();audit();
 }
 for(const id of ['currency','loc','start','end'])el(id).onchange=update;
-el('all').onclick=resetFilters;el('toggle').onclick=()=>{expanded=!expanded;audit()};
+el('all').onclick=resetFilters;el('toggle').onclick=()=>{expanded=!expanded;page=0;audit()};
 el('print').onclick=()=>window.print();
+el('lookup').oninput=()=>{page=0;audit()};
+el('prev').onclick=()=>{page--;audit()};
+el('next').onclick=()=>{page++;audit()};
+el('monthly').onclick=()=>download('monthly.csv',monthlyRows(data));
+el('log').onclick=()=>download('audit.csv',[['source','line',...headers,'status','decision'],...data.map(r=>[r.source,r.line,...headers.map(k=>r[k]),r.status,r.decision])]);
 let version=0;
+el('stress').onclick=()=>{version++;el('files').value='';load(capacityDemo(),true)};
 el('reset').onclick=()=>{version++;el('files').value='';load(sample,true)};
 el('files').onchange=async e=>{
   const files=Array.from(e.target.files),v=++version;e.target.value='';
   el('view').hidden=true;el('print').disabled=true;set('mode','CHECKING FILES  /  OFFLINE');set('err','');
   try{
-    if(files.length!==2||files.some(f=>f.size>2000000))throw Error('Select two CSVs at once, each under 2 MB.');
+    if(!files.length||files.length>5||files.reduce((n,f)=>n+f.size,0)>25000000)throw Error('Select 1 to 5 CSVs, up to 25 MB combined.');
     const values=await Promise.all(files.map(async f=>new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer())));
-    if(v===version)load(values,false);
+    if(v===version)load(values,false,files.map(f=>f.name));
   }catch(error){if(v===version){set('mode','IMPORT STOPPED');set('err',error.message)}}
 };
 load(sample,true);
