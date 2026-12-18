@@ -1,8 +1,21 @@
 # Sales Report Reconciler
 
-Your daily export repeats yesterday's sale and another transaction arrives with two different totals. A report should not count either incorrectly.
+**$256.00 or $230.50?** One $25.50 sale appears in two files. See both copies, the amount counted and the rows still waiting for a decision.
 
-This Python tool combines exports into daily sales and refund totals by location **and currency**, while accounting for every input row.
+[Download the interactive sales dashboard](https://github.com/QuickyBullet/ledger-match/raw/refs/heads/main/projects/sales-report-reconciler/dashboard.html) · [Inspect the source](dashboard.html)
+
+Save the HTML file, then open it in a modern browser with JavaScript enabled. The fictional sample is built in. No sign-in, server or Python installation is needed for the dashboard.
+
+| Try this | Expected result |
+| --- | --- |
+| Select USD and all locations | Four sales, $240.50 gross, $10.00 refunds and $230.50 net |
+| Select North | $150.50 net. Counting both copies of T-102 would show $176.00 |
+| Clear filters and select EUR | €45.00 net with no repeated transactions |
+| Look up T-106 | Both amounts stay out of totals until the conflict is resolved |
+
+Select two matching UTF-8 CSVs together to refresh locally. Use the exact six headers and order in [file one](examples/export-01.csv) and [file two](examples/export-02.csv). The browser version accepts up to 500 rows and 2 MB per file. Use a distinct ID per transaction, including refunds. A transaction count only equals an order count when each order has one sale transaction. The source log always includes all locations and currencies. Print the filtered summary without the log.
+
+Use the Python utility below for Excel-readable CSVs and a separate audit file. Run `node test_dashboard.cjs` with Node 18+ to check the offline calculations and sample decisions against the CSV audit.
 
 [Browse all eight projects](https://github.com/QuickyBullet/webhook-relay-lab/blob/main/PORTFOLIO.md) · [Automated checks](https://github.com/QuickyBullet/ledger-match/actions/workflows/sales-report-reconciler.yml)
 
