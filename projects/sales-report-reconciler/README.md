@@ -6,6 +6,16 @@ This Python tool combines exports into daily sales and refund totals by location
 
 [Browse all eight projects](https://github.com/QuickyBullet/webhook-relay-lab/blob/main/PORTFOLIO.md) · [Automated checks](https://github.com/QuickyBullet/ledger-match/actions/workflows/sales-report-reconciler.yml)
 
+## What did the duplicate change?
+
+[Compare the two totals](examples/repeat-impact.csv). Counting a repeated sale would put the USD net at **256.00**. Counting it once gives **230.50**. The EUR total stays at **45.00**. Both calculations exclude rows on hold. Repeated refunds lower the net instead of raising it.
+
+Run this from the project folder to get the usual reports plus a separate CSV showing the difference by currency.
+
+```sh
+python replay_impact.py examples/export-01.csv examples/export-02.csv --out comparison
+```
+
 ## Run a real example
 
 Python 3.11+, no dependencies.
