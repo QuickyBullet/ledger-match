@@ -2,7 +2,7 @@
 
 Two payments claim the same invoice. Which one should close it? Ledger Match holds both for review, keeps the invoice open and tells the reviewer why.
 
-**[All eight automation projects](https://github.com/QuickyBullet/webhook-relay-lab/blob/main/PORTFOLIO.md)** · [Sales Report Reconciler](projects/sales-report-reconciler)
+**[Explore all automation projects](https://github.com/QuickyBullet/webhook-relay-lab/blob/main/PORTFOLIO.md)** · [Sales Report Reconciler](projects/sales-report-reconciler)
 
 ![Nine sample payments split into three matches, five for review and one unmatched](docs/overview.svg)
 
