@@ -6,6 +6,12 @@ Two payments claim the same invoice. Which one should close it? Ledger Match hol
 
 **[Inspect all nine decisions](examples/decisions.csv)** · [Open invoices](examples/open_invoices.csv) · [Matching rules](ledger_match.py) · [Tests](test_ledger.py)
 
+## What this means for your reconciliation workflow
+
+If payment exceptions are consuming hours of manual spreadsheet work, the risky part is often deciding which rows may be matched automatically. This demonstration separates safe matches from exceptions, explains each decision, and gives reviewers a control total that accounts for every payment.
+
+**Verified locally:** all 11 tests passed on Python 3.13, covering exact cents, currency separation, conflicting references, input safety and row-order independence. The numbers below are from a fictional example, not a client engagement.
+
 ## Run the sample
 
 Use Python 3.11 or newer from the repository root. Everything runs locally with the standard library.
