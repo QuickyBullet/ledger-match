@@ -25,7 +25,7 @@ Use a distinct ID per transaction, including refunds. A transaction count only e
 
 Export monthly totals by currency and the full row audit from the browser. These downloads include the entire dataset regardless of filters. The source log shows 100 rows per page. Charts show the first 100 groups, while totals use every matching row. For more than 200 locations, enter the exact location name. The Python utility also writes daily CSVs by location and a separate repeat-impact comparison when run through `replay_impact.py`. Run `node test_dashboard.cjs` with Node 18+ to check the offline calculations and sample decisions against the CSV audit.
 
-[Browse all eight projects](https://github.com/QuickyBullet/webhook-relay-lab/blob/main/PORTFOLIO.md) · [Automated checks](https://github.com/QuickyBullet/ledger-match/actions/workflows/sales-report-reconciler.yml)
+[Browse the full project portfolio](https://github.com/QuickyBullet/webhook-relay-lab/blob/main/PORTFOLIO.md) · [Automated checks](https://github.com/QuickyBullet/ledger-match/actions/workflows/sales-report-reconciler.yml)
 
 ## What did the duplicate change?
 
