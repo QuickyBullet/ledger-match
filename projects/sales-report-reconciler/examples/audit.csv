@@ -1,0 +1,12 @@
+source,line,transaction_id,date,location,currency,kind,amount,status,reason
+1,2,T-101,2026-12-01,North,USD,sale,100.00,accepted,
+1,3,T-102,2026-12-01,North,USD,sale,25.50,accepted,
+1,4,T-103,2026-12-01,South,USD,sale,80.00,accepted,
+1,5,T-104,2026-12-01,North,USD,refund,10.00,accepted,
+1,6,T-105,2026-12-02,Central,EUR,sale,50.00,accepted,
+1,7,T-106,2026-12-02,South,USD,sale,19.99,review,ID_CONFLICT
+2,2,T-102,2026-12-01,North,USD,sale,25.50,duplicate,EXACT_REPLAY
+2,3,T-106,2026-12-02,South,USD,sale,29.99,review,ID_CONFLICT
+2,4,T-107,2026-12-02,North,USD,sale,35.00,accepted,
+2,5,T-108,2026-12-02,Central,EUR,refund,5.00,accepted,
+2,6,T-109,2026-12-02,South,USD,sale,12.999,review,INVALID_AMOUNT

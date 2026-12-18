@@ -1,0 +1,5 @@
+date,location,currency,gross,refunds,net,sale_count,refund_count
+2026-12-01,North,USD,125.50,10.00,115.50,2,1
+2026-12-01,South,USD,80.00,0.00,80.00,1,0
+2026-12-02,Central,EUR,50.00,5.00,45.00,1,1
+2026-12-02,North,USD,35.00,0.00,35.00,1,0

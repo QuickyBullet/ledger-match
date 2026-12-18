@@ -1,0 +1,6 @@
+transaction_id,date,location,currency,kind,amount
+T-102,2026-12-01,North,USD,sale,25.50
+T-106,2026-12-02,South,USD,sale,29.99
+T-107,2026-12-02,North,USD,sale,35.00
+T-108,2026-12-02,Central,EUR,refund,5.00
+T-109,2026-12-02,South,USD,sale,12.999
